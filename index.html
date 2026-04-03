@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Library Manager</title>
+</head>
+<body>
+
+<h2>Add / Update Book</h2>
+
+<input type="hidden" id="bookId">
+<input type="text" id="title" placeholder="Title"><br><br>
+<input type="text" id="author" placeholder="Author"><br><br>
+
+<button onclick="saveBook()">Save</button>
+
+<h2>Books List</h2>
+<ul id="bookList"></ul>
+
+<script>
+
+const API = "http://localhost:8080/books";
+
+// Load books
+async function loadBooks() {
+    const res = await fetch(API);
+    const books = await res.json();
+
+    const list = document.getElementById("bookList");
+    list.innerHTML = "";
+
+    books.forEach(book => {
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+            ${book.title} - ${book.author} 
+            [${book.issued ? "Issued" : "Available"}]
+
+            <button onclick="editBook(${book.id}, '${book.title}', '${book.author}')">Edit</button>
+            <button onclick="deleteBook(${book.id})">Delete</button>
+            <button onclick="issueBook(${book.id})">Issue</button>
+            <button onclick="returnBook(${book.id})">Return</button>
+        `;
+
+        list.appendChild(li);
+    });
+}
+
+// Add or Update
+async function saveBook() {
+    const id = document.getElementById("bookId").value;
+    const title = document.getElementById("title").value;
+    const author = document.getElementById("author").value;
+
+    if (id) {
+        // Update
+        await fetch(`${API}`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ id, title, author })
+        });
+    } else {
+        // Add
+        await fetch(API, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ title, author })
+        });
+    }
+
+    clearForm();
+    loadBooks();
+}
+
+// Edit button
+function editBook(id, title, author) {
+    document.getElementById("bookId").value = id;
+    document.getElementById("title").value = title;
+    document.getElementById("author").value = author;
+}
+
+// Delete
+async function deleteBook(id) {
+    await fetch(`${API}/${id}`, { method: "DELETE" });
+    loadBooks();
+}
+
+// Issue
+async function issueBook(id) {
+    await fetch(`${API}/issue/${id}`, { method: "PUT" });
+    loadBooks();
+}
+
+// Return
+async function returnBook(id) {
+    await fetch(`${API}/return/${id}`, { method: "PUT" });
+    loadBooks();
+}
+
+// Clear form
+function clearForm() {
+    document.getElementById("bookId").value = "";
+    document.getElementById("title").value = "";
+    document.getElementById("author").value = "";
+}
+
+// Load initially
+loadBooks();
+
+</script>
+
+</body>
+</html>
